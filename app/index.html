@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pit Click</title>
+<style>
+:root{
+  --bg:#1C1C1E; --panel:#232325; --panel2:#2A2A2D; --lane:#252527; --well:#161618; --tempo:#202022;
+  --raised:linear-gradient(#48484B,#3A3A3D); --raised-hi:linear-gradient(#545458,#444447);
+  --line:#111; --line2:#3A3A3D; --ink:#F2F2F2; --muted:#A1A1A6; --dim:#8E8E93; --soft:#C7C7CC;
+  --go1:#3BE06A; --go2:#28B24E; --blue:#1A6FE6; --blue-hi:#64A8FF; --red:#FF453A; --amber:#FFB340; --play:#30D158;
+  --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.35 var(--f);-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+input,select,textarea{user-select:text;-webkit-user-select:text}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--play);outline-offset:1px}
+.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* buttons */
+.btn{height:28px;padding:0 10px;border-radius:5px;border:1px solid var(--line);background:var(--raised);color:var(--ink);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn:hover:not(:disabled){background:var(--raised-hi)}
+.btn.sm{height:24px;padding:0 8px;font-size:12px}
+.btn.blue{border-color:#0A4FB8;background:linear-gradient(#2F8BFF,#1A6FE6);color:#fff;font-weight:600}
+.btn.blue:hover:not(:disabled){background:linear-gradient(#4A9BFF,#2C7BF0)}
+.btn.danger{color:#FF8A80}
+.btn[aria-expanded=true]{background:#5A5A5E}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.seg button{height:28px;border:0;border-right:1px solid var(--line);background:var(--raised);color:var(--ink);font-size:12px;font-weight:600;padding:0 4px;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.seg.sm button{height:24px;font-weight:500}
+input[type=text],input[type=number],select{height:26px;border-radius:4px;border:1px solid var(--line);background:#111;color:var(--ink);padding:0 6px}
+input[type=number]{width:5.2em}
+input[type=checkbox]{accent-color:var(--blue);width:15px;height:15px;margin:0}
+input[type=range]{accent-color:var(--ink)}
+
+/* header */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:8px 14px;background:linear-gradient(#333336,#2A2A2D);border-bottom:1px solid var(--line);flex:none}
+.title{display:flex;flex-direction:column;line-height:1.25;min-width:170px;max-width:260px}
+.title b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title span{font-size:12px;color:var(--muted)}
+.transport{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#3A3A3D}
+.transport button{width:40px;height:32px;border:0;border-right:1px solid #2A2A2D;background:var(--raised);display:grid;place-items:center}
+.transport button:last-child{border-right:0}
+.transport button:hover{background:var(--raised-hi)}
+.transport button.on{color:var(--play)}
+#goBtn{height:34px;padding:0 22px;border-radius:6px;border:1px solid #1E7A3A;background:linear-gradient(var(--go1),var(--go2));color:#052B12;font-weight:800;font-size:15px;letter-spacing:.06em}
+#goBtn:hover{filter:brightness(1.07)}
+#goBtn.wait{animation:pulse 1s ease-in-out infinite}
+#goBtn.armed{background:linear-gradient(#FFD60A,#E0B800);border-color:#8A7000}
+@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(59,224,106,.35)}}
+.lcd{display:flex;align-items:stretch;background:linear-gradient(#0B0B0C,#161618);border:1px solid #000;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);border-radius:6px;overflow:hidden;flex:1 1 380px;max-width:600px;min-width:300px}
+.lcd>div{padding:3px 14px;border-right:1px solid #2A2A2D;min-width:0}
+.lcd>div:last-child{border-right:0}
+.lcd small{display:block;font-size:10px;color:var(--dim)}
+.lcd .big{font-size:26px;font-weight:700;line-height:1.05;white-space:nowrap}
+.lcd .big i{font-style:normal;color:var(--dim)}
+.lcd .mid{font-size:15px;font-weight:700;line-height:1.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd .part{flex:1}
+.lcd .part .mid{line-height:1.3}
+#lcdStatus{min-height:14px}
+#lcdStatus{font-size:11px;color:var(--amber);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.hbtns{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+#lockBtn.on{color:var(--amber)}
+
+/* layout */
+.body{display:flex;flex:1;min-height:0}
+nav{flex:0 0 220px;background:var(--panel);border-right:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;min-height:0}
+.navhead{display:flex;justify-content:space-between;align-items:center;padding:0 6px 6px}
+.navhead span{font-size:11px;font-weight:600;color:var(--muted)}
+.iconbtn{width:24px;height:22px;border-radius:4px;border:1px solid var(--line);background:#3A3A3D;font-size:15px;line-height:1;padding:0}
+#songs{list-style:none;margin:0;padding:0;overflow:auto;flex:1;display:flex;flex-direction:column;gap:1px}
+#songs li{display:flex;align-items:center;gap:8px;height:28px;padding:0 4px 0 8px;border-radius:5px;color:#D1D1D6;cursor:default}
+#songs li:hover{background:#2C2C2F}
+#songs li.cur{background:#3A3A3D;color:#fff}
+#songs li .tab{width:4px;height:16px;border-radius:2px;flex:none}
+#songs li .n{width:18px;text-align:right;color:var(--dim);font-size:11px;flex:none}
+#songs li .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#songs li .flow{border:0;background:none;color:#48484C;font-size:13px;width:20px;padding:0}
+#songs li .flow.on{color:var(--play)}
+#songs li .x{border:0;background:none;color:var(--dim);width:18px;padding:0;visibility:hidden}
+#songs li:hover .x{visibility:visible}
+#songs li.drop-before{box-shadow:inset 0 2px 0 var(--blue-hi)}
+#songs li.drop-after{box-shadow:inset 0 -2px 0 var(--blue-hi)}
+.navnote{font-size:11px;color:var(--dim);padding:8px 6px 0;line-height:1.45}
+
+main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+#steps{list-style:none;margin:0;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);background:var(--panel);flex:none}
+#steps button{display:flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;border:0;background:#2E2E31;color:var(--dim);font-size:12px;font-weight:600}
+#steps button.done{background:#1F3A28;color:var(--play)}
+#steps button.now{background:var(--ink);color:var(--bg)}
+#steps .hint{margin-left:auto;align-self:center;font-size:12px;color:var(--muted)}
+
+#tl{position:relative;overflow-x:auto;overflow-y:hidden;flex:1 1 0;min-height:316px;max-height:580px;background:var(--well);border-bottom:1px solid var(--line);scrollbar-color:#48484C transparent}
+#tlInner{position:relative;height:352px;touch-action:pan-x}
+.help{flex:none}
+#cv{position:absolute;top:0;left:0;pointer-events:none}
+#parts{position:absolute;left:0;right:0;top:22px;height:72px;background:var(--lane);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pb{position:absolute;top:6px;bottom:6px;padding:0 1px}
+.pb>div{height:100%;border-radius:3px;border:1px solid rgba(0,0,0,.45);padding:3px 5px;overflow:hidden;position:relative;cursor:grab}
+.pb.sel>div{box-shadow:0 0 0 2px #fff,0 0 0 3px #000}
+.pb.pick>div{box-shadow:0 0 0 2px var(--blue-hi)}
+.pb.now>div::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--play)}
+.pb .mk{display:inline-block;border:1.5px solid currentColor;padding:0 3px;font-weight:800;font-size:11px;line-height:1.2;margin-right:4px}
+.pb .mk.dash{border-style:dashed}
+.pb .nm{font-weight:700;font-size:12px;white-space:nowrap;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+.pb .sb{font-size:11px;opacity:.85;white-space:nowrap;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+.pb.skip>div{opacity:.5;text-decoration:line-through}
+.pb.quiet>div{cursor:default}
+.pb.narrow .nm,.pb.narrow .sb{display:none}
+#drop{position:absolute;top:22px;height:72px;width:4px;margin-left:-2px;background:var(--amber);pointer-events:none}
+#ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--play);pointer-events:none;z-index:3}
+#ph::before{content:"";position:absolute;top:0;left:-6px;width:14px;height:10px;background:var(--play);clip-path:polygon(0 0,100% 0,50% 100%)}
+#tlInner.dragging,#tlInner.dragging *{cursor:grabbing!important}
+
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;color:var(--muted);font-size:12px;flex:none}
+.tools .sep{width:1px;height:18px;background:var(--line2)}
+#tapInfo{color:var(--ink)}
+#tapBtn.hit{background:#5A5A5E}
+.tools .zoom{margin-left:auto;display:flex;align-items:center;gap:8px}
+.tools .zoom input{width:140px}
+.help{padding:4px 12px 12px;color:var(--dim);font-size:12px;line-height:1.5;overflow:auto}
+.help kbd{font:inherit;font-size:11px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:3px;padding:0 4px;color:var(--soft)}
+
+/* inspector */
+aside{flex:0 0 320px;background:var(--panel2);border-left:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.ihead{display:flex;align-items:center;gap:10px;padding:4px 2px 8px;border-bottom:1px solid var(--line2)}
+.ihead .mark{border:2px solid currentColor;padding:0 6px;font-weight:800;font-size:17px;line-height:1.3;flex:none;min-width:30px;text-align:center}
+.ihead input.mark{width:52px;background:transparent;height:auto}
+.ihead .nmbox{flex:1;min-width:0}
+.ihead .nmbox input{width:100%;font-size:15px;font-weight:700;background:transparent;border-color:transparent;padding:0 4px;margin-left:-5px}
+.ihead .nmbox input:hover,.ihead .nmbox input:focus{border-color:var(--line);background:#111}
+.ihead .nmbox div{font-size:12px;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:10px}
+.card>h3{margin:0;font-size:11px;font-weight:600;color:var(--muted)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.stepper button{width:30px;height:28px;border:0;background:var(--raised)}
+.stepper input{width:44px;height:28px;border:0;border-radius:0;text-align:center;font-size:15px;font-weight:700;background:#111;-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.facts label{display:block}
+.facts small{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.facts .val{font-size:15px;font-weight:700;display:flex;align-items:center;gap:4px}
+.facts input{font-size:14px;font-weight:700;width:100%}
+.facts .sigbox{position:relative;display:flex}
+.facts .sigbox input{padding-right:20px}
+.facts .sigbox button{position:absolute;right:1px;top:1px;bottom:1px;width:18px;border:0;background:none;color:var(--muted);padding:0}
+.tempoin{display:flex;align-items:center;gap:4px}
+.tempoin select{width:46px;padding:0 2px;font-size:14px}
+.tempoin input{width:100%}
+.clk{height:26px;border-radius:4px;border:1px solid var(--line);font-weight:700;padding:0 10px;background:#111}
+.clk.on{color:var(--play)}
+.clk.off{color:var(--muted)}
+.summary{margin:0;font-size:12px;line-height:1.5;color:var(--soft)}
+.summary.warn{color:#FF9F8A}
+details.card{gap:0}
+details.card>summary{font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+details.card>summary::after{content:"Show";font-weight:500}
+details.card[open]>summary{margin-bottom:10px}
+details.card[open]>summary::after{content:"Hide"}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.f{display:flex;align-items:center;gap:8px;min-height:26px}
+.f>span:first-child{width:104px;flex:none;color:var(--muted);font-size:12px}
+.note{margin:0;font-size:12px;color:var(--muted);line-height:1.45}
+.note.bad{color:#FF8A80}
+.empty{color:var(--muted);font-size:13px;padding:20px 4px;line-height:1.5}
+
+/* menus */
+.pop{position:fixed;z-index:20;background:#2C2C2F;border:1px solid #000;border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.5);padding:12px;width:380px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 80px);overflow:auto}
+.pop h4{margin:0;font-size:11px;font-weight:600;color:var(--muted)}
+.pop .f>span:first-child{width:96px}
+.pop input[type=text]{min-width:0}
+.chk{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.35}
+.chk input{margin-top:2px;flex:none}
+.chk small{display:block;color:var(--muted);font-size:12px}
+.pop label.chk{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.35}
+.pop label.chk input{margin-top:1px;flex:none}
+.pop label.chk small{display:block;color:var(--muted);font-size:12px}
+.pop hr{border:0;border-top:1px solid var(--line2);margin:2px 0;width:100%}
+.menu{width:300px;padding:6px;gap:0}
+.menu .ck{display:inline-block;width:16px;color:var(--play)}
+.menu button{border:0;background:none;text-align:left;padding:6px 10px;border-radius:4px;display:flex;justify-content:space-between;gap:10px}
+.menu button:hover:not(:disabled){background:var(--blue)}
+.menu button kbd{font:inherit;color:var(--muted);font-size:12px}
+.menu hr{margin:4px 0}
+#qlPreview{font-size:12px;max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:4px;background:#1A1A1C}
+#qlPreview div{display:flex;gap:8px;padding:3px 6px;border-bottom:1px solid #262628}
+#qlPreview .g{color:var(--play);flex:none;width:44px}
+#qlPreview .q{color:var(--muted);flex:none;width:32px}
+#qlPreview .dv{color:var(--blue-hi)}
+#sigPop{position:fixed;z-index:30;background:#2C2C2F;border:1px solid #000;border-radius:8px;box-shadow:0 12px 32px rgba(0,0,0,.5);padding:8px 10px;width:250px}
+#sigPop h5{margin:6px 0 4px;font-size:11px;color:var(--muted);font-weight:600}
+#sigPop .sg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#sigPop button{height:26px;border:1px solid var(--line);border-radius:4px;background:var(--raised);font-variant-numeric:tabular-nums}
+#sigPop button.on,#sigPop button.hi{background:var(--blue);color:#fff}
+#sigPop p{margin:8px 0 2px;font-size:11px;color:var(--muted)}
+
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(640px,90vw);background:#F2F2F2;color:#1C1C1E;padding:9px 14px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:13px;line-height:1.4;z-index:40;opacity:0;pointer-events:none;transition:opacity .15s}
+#toast.show{opacity:1}
+#busy{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:50}
+#busy div{background:#2C2C2F;border:1px solid #000;border-radius:8px;padding:14px 20px;font-weight:600}
+#dropZone{position:fixed;inset:0;background:rgba(26,111,230,.25);border:3px dashed var(--blue-hi);display:grid;place-items:center;font-size:18px;font-weight:700;z-index:45;pointer-events:none}
+body.locked .lockable{pointer-events:none;opacity:.5}
+
+@media (max-width:1100px){nav{flex-basis:180px}aside{flex-basis:290px}}
+@media (max-width:860px){.body{flex-wrap:wrap;overflow:auto}nav{flex:1 1 100%;max-height:180px}main{flex:1 1 100%}aside{flex:1 1 100%}body{overflow:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="title"><b id="songTitle">Pit Click</b><span id="songSub"></span></div>
+  <div class="transport" role="group" aria-label="Transport">
+    <button id="homeBtn" aria-label="Back to the start" title="Back to the start (Home)"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 3v12M15 3 7 9l8 6z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+    <button id="playBtn" aria-label="Play" title="Play or pause (Space)"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path id="playGlyph" d="M5 3l10 6-10 6z" fill="currentColor"/></svg></button>
+    <button id="stopBtn" aria-label="Stop" title="Stop"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1" fill="currentColor"/></svg></button>
+  </div>
+  <button id="goBtn" title="GO (G): leave a vamp or safety, or start after a Wait for GO">GO</button>
+  <div class="lcd num" aria-live="off">
+    <div><small>BAR</small><div class="big" id="lcdBar">–</div></div>
+    <div class="part"><small>PART</small><div class="mid" id="lcdPart">–</div><div id="lcdStatus"></div></div>
+    <div><small>TEMPO</small><div class="mid" id="lcdTempo">–</div></div>
+    <div><small>TIME</small><div class="mid" id="lcdTime">0:00.0</div></div>
+  </div>
+  <div class="hbtns">
+    <button class="btn" id="ciBtn" aria-haspopup="true" aria-expanded="false">Count-in</button>
+    <button class="btn" id="clickBtn" aria-haspopup="true" aria-expanded="false">Click</button>
+    <button class="btn blue" id="exportBtn" aria-haspopup="true" aria-expanded="false">Export</button>
+    <button class="btn" id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-label="More">•••</button>
+  </div>
+</header>
+
+<div class="body">
+  <nav aria-label="Songs in the show">
+    <div class="navhead"><span>Show</span><button class="iconbtn" id="addSongBtn" aria-label="Add tracks" title="Add tracks">+</button></div>
+    <ol id="songs"></ol>
+    <p class="navnote" id="navNote"></p>
+    <input type="file" id="fileIn" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff,.flac,.ogg" multiple hidden>
+    <input type="file" id="projIn" accept=".json,application/json" hidden>
+  </nav>
+
+  <main>
+    <ol id="steps" aria-label="Steps"></ol>
+    <div id="tl">
+      <div id="tlInner">
+        <canvas id="cv"></canvas>
+        <section id="parts" aria-label="Parts of the song"></section>
+        <div id="drop" hidden></div>
+        <div id="ph"></div>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="btn sm lockable" id="splitBtn" title="Start a new section at the bar line nearest the playhead (S)">Split here</button>
+      <button class="btn sm" id="tapBtn" title="Tap along on the beat while it plays (T)">Tap tempo</button>
+      <span id="tapInfo" class="num" hidden></span>
+      <button class="btn sm lockable" id="tapApply" hidden>Use this tempo</button>
+      <button class="btn sm lockable" id="tapStart" hidden>Start here</button>
+      <button class="btn sm" id="tapClear" hidden>Clear</button>
+      <span class="sep"></span>
+      <button class="btn sm lockable" id="introBtn" title="Click bars before the song">+ Intro click</button>
+      <button class="btn sm lockable" id="clickBarsBtn" title="Click bars with no track">+ Click bars</button>
+      <button class="btn sm lockable" id="lineAllBtn" title="Snap every section onto the hits in the recording">Line up all</button>
+      <div class="zoom"><span>Zoom</span><input type="range" id="zoom" min="0" max="1000" value="0" aria-label="Zoom"></div>
+    </div>
+    <div class="help" id="help"></div>
+  </main>
+
+  <aside id="insp" aria-label="Selected part"></aside>
+</div>
+
+<div class="pop" id="ciPop" hidden>
+  <h4>Count-in</h4>
+  <div class="seg sm" id="ciSeg" role="group" aria-label="Count-in"></div>
+  <div class="f"><span>Other</span><input type="number" id="ciBars" min="0" max="16" step="1" placeholder="bars" aria-label="Count-in bars"> <input type="number" id="ciClicks" min="0" max="32" step="1" placeholder="clicks" aria-label="Count-in clicks"></div>
+  <p class="note">Plays before bar 1 and before each Wait for GO, at the tempo and feel of the bar it leads into.</p>
+</div>
+
+<div class="pop" id="clickPop" hidden>
+  <h4>Click</h4>
+  <div class="f"><span>Sound</span><div class="seg sm" id="soundSeg" style="flex:1"></div><button class="btn sm" id="tryClick" title="Hear it">▶</button></div>
+  <div class="f"><span>Subdivide</span><div class="seg sm" id="subSeg" style="flex:1"></div></div>
+  <label class="chk"><input type="checkbox" id="setAccent"> Accent the first beat of each bar</label>
+  <hr>
+  <h4>While you work</h4>
+  <div class="f"><span>Click level</span><input type="range" id="setClickVol" min="0" max="1" step="0.01" style="flex:1"></div>
+  <div class="f"><span>Track level</span><input type="range" id="setTrackVol" min="0" max="1" step="0.01" style="flex:1"></div>
+  <label class="chk"><input type="checkbox" id="setSplit"> Click in the left ear, track in the right</label>
+</div>
+
+<div class="pop" id="exportPop" hidden>
+  <h4>Cues</h4>
+  <div class="f"><span>Song name</span><input type="text" id="qlName" style="flex:1;min-width:0"></div>
+  <div class="f"><span>First cue no.</span><input type="text" id="qlNum" style="width:5em"></div>
+  <div class="f"><span>Track</span><div class="seg sm" id="qlTrackSeg" style="flex:1"></div></div>
+  <p class="note" id="qlRoute"></p>
+  <div id="qlPreview"></div>
+  <div class="btns">
+    <button class="btn blue" id="qlabBtn">QLab: this song</button>
+    <button class="btn blue" id="crBtn">CueRunner: this song</button>
+  </div>
+  <div class="btns" id="showExport">
+    <button class="btn" id="qlabShowBtn">QLab: whole show</button>
+    <button class="btn" id="crShowBtn">CueRunner: whole show</button>
+  </div>
+  <hr>
+  <h4>Audio files</h4>
+  <label class="chk"><input type="checkbox" id="exClick" checked> <span>Click only<small>One channel. For in-ears or a click track player.</small></span></label>
+  <label class="chk"><input type="checkbox" id="exSplit"> Click left, track right</label>
+  <label class="chk"><input type="checkbox" id="exMix"> Track and click together</label>
+  <label class="chk"><input type="checkbox" id="exTrack"> Edited track, no click</label>
+  <label class="chk"><input type="checkbox" id="exMidi"> MIDI click</label>
+  <div class="btns"><button class="btn" id="filesBtn">Export audio files</button></div>
+</div>
+
+<div class="pop menu" id="morePop" hidden>
+  <button id="undoBtn">Undo <kbd>⌘Z</kbd></button>
+  <button id="redoBtn">Redo <kbd>⇧⌘Z</kbd></button>
+  <hr>
+  <button id="lockBtn">Lock the show</button>
+  <hr>
+  <button id="openProjBtn">Open a click map…</button>
+  <button id="saveProjBtn">Save this click map…</button>
+  <button id="resetBtn" class="lockable">Play every section once, in order</button>
+  <hr>
+  <button id="keepLenBtn">Keep the song's length</button>
+  <button id="anchorBtn">Edits keep other sections in place</button>
+  <button id="lettersBtn">Letter sections A, B, C… automatically</button>
+  <hr>
+  <button id="demoBtn">Open the demo song</button>
+</div>
+
+<div id="sigPop" role="listbox" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="busy" hidden><div id="busyMsg"></div></div>
+<div id="dropZone" hidden>Drop tracks to add them to the show</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

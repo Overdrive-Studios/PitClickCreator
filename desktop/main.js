@@ -46,6 +46,34 @@ ipcMain.handle("save-file", async (_e, name, data) => {
   } catch (err) { return { saved: false, error: err.message }; }
 });
 
+// CueRunner export: pick where the show folder goes, write it with its audio, and remember it,
+// so the show file (written next) can only land inside the folder just made.
+let lastFolder = null;
+ipcMain.handle("save-folder", async (_e, name, files) => {
+  const safe = String(name || "Pit Click export").replace(/[\\/:*?"<>|]+/g, "-");
+  const r = await dialog.showSaveDialog(win, { title: "Save the CueRunner show folder", defaultPath: path.join(app.getPath("documents"), safe), buttonLabel: "Save Folder" });
+  if (r.canceled || !r.filePath) return { saved: false };
+  try {
+    const dir = r.filePath;
+    if (fs.existsSync(dir) && !fs.statSync(dir).isDirectory()) return { saved: false, error: "A file with that name is already there." };
+    for (const f of files || []){
+      const rel = String(f.name).split(/[\\/]+/).filter(x => x && x !== "." && x !== "..").map(x => x.replace(/[:*?"<>|]+/g, "-"));
+      const dest = path.join(dir, ...rel);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, Buffer.from(f.data));
+    }
+    fs.mkdirSync(dir, { recursive: true });
+    lastFolder = dir;
+    return { saved: true, path: dir, sep: path.sep };
+  } catch (err) { return { saved: false, error: err.message }; }
+});
+ipcMain.handle("write-file", async (_e, file, data) => {
+  const dest = path.resolve(String(file || ""));
+  if (!lastFolder || path.dirname(dest) !== path.resolve(lastFolder)) return { saved: false, error: "Not inside the export folder." };
+  try { fs.writeFileSync(dest, Buffer.from(data)); shell.showItemInFolder(dest); return { saved: true, name: path.basename(dest) }; }
+  catch (err) { return { saved: false, error: err.message }; }
+});
+
 function buildMenu(){
   const mac = process.platform === "darwin";
   const run = js => () => { if (win) win.webContents.executeJavaScript(js).catch(() => {}); };
