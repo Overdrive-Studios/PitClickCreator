@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pit Click</title>
+<meta name="claude:search" content="Pit Click makes click tracks for musical theatre backing tracks. Load a track, line up the bars, mark vamps and safeties, then export cues for QLab or CueRunner. A dark, desktop-style audio editor with a timeline and inspector.">
 <style>
 :root{
   --bg:#1C1C1E; --panel:#232325; --panel2:#2A2A2D; --lane:#252527; --well:#161618; --tempo:#202022;
@@ -206,6 +207,9 @@ details.card[open]>summary::after{content:"Hide"}
 
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(640px,90vw);background:#F2F2F2;color:#1C1C1E;padding:9px 14px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:13px;line-height:1.4;z-index:40;opacity:0;pointer-events:none;transition:opacity .15s}
 #toast.show{opacity:1}
+#ask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:55}
+#ask>div{background:#2C2C2F;border:1px solid #000;border-radius:10px;padding:16px;width:min(400px,90vw);box-shadow:0 12px 32px rgba(0,0,0,.5)}
+#ask p{margin:0 0 14px;line-height:1.45}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:50}
 #busy div{background:#2C2C2F;border:1px solid #000;border-radius:8px;padding:14px 20px;font-weight:600}
 #dropZone{position:fixed;inset:0;background:rgba(26,111,230,.25);border:3px dashed var(--blue-hi);display:grid;place-items:center;font-size:18px;font-weight:700;z-index:45;pointer-events:none}
@@ -338,6 +342,7 @@ body.locked .lockable{pointer-events:none;opacity:.5}
 </div>
 
 <div id="sigPop" role="listbox" hidden></div>
+<div id="ask" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="askMsg"><p id="askMsg"></p><div class="btns" style="justify-content:flex-end"><button class="btn" id="askCancel">Cancel</button><button class="btn blue" id="askOk">OK</button></div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="busy" hidden><div id="busyMsg"></div></div>
 <div id="dropZone" hidden>Drop tracks to add them to the show</div>

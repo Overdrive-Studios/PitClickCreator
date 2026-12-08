@@ -15,6 +15,16 @@ let toastT = 0;
 export function toast(m){ const el = $("#toast"); el.textContent = m; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), Math.min(9000, 2600 + m.length * 45)); }
 export function busy(m){ $("#busy").hidden = !m; $("#busyMsg").textContent = m || ""; return m ? new Promise(r => requestAnimationFrame(() => setTimeout(r, 20))) : Promise.resolve(); }
 
+// a yes/no question inside the page (browser confirm boxes are blocked in some places Pit Click runs)
+export function ask(msg, ok){
+  return new Promise(res => {
+    const d = $("#ask"); $("#askMsg").textContent = msg; $("#askOk").textContent = ok || "OK"; d.hidden = false; $("#askOk").focus();
+    const done = v => { d.hidden = true; $("#askOk").onclick = $("#askCancel").onclick = null; document.removeEventListener("keydown", key, true); res(v); };
+    const key = e => { if (e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); done(false); } };
+    $("#askOk").onclick = () => done(true); $("#askCancel").onclick = () => done(false); document.addEventListener("keydown", key, true);
+  });
+}
+
 /* ---------- colours ---------- */
 const PAL = ["#64D2FF", "#BF5AF2", "#30D158", "#FF9F0A", "#FF6482", "#5E9CFF", "#FFD60A"];
 const LIGHT = new Set(["#64D2FF", "#30D158", "#FF9F0A", "#FFD60A"]);
@@ -144,7 +154,7 @@ function wireSongs(){
   list.addEventListener("click", e => {
     const li = e.target.closest("li"); if (!li) return; const id = li.dataset.id, a = e.target.closest("[data-a]");
     if (a && a.dataset.a === "flow") return toggleFlow(id);
-    if (a && a.dataset.a === "rm"){ const sg = SHOW.songs[songIdx(id)]; if (sg && confirm(`Remove “${sg.name}” from the show? Its click map stays on this computer.`)) removeSong(id); return; }
+    if (a && a.dataset.a === "rm"){ const sg = SHOW.songs[songIdx(id)]; if (sg) ask(`Remove “${sg.name}” from the show? Its click map stays on this computer.`, "Remove").then(y => { if (y) removeSong(id); }); return; }
     switchSong(id);
   });
   list.addEventListener("dragstart", e => { const li = e.target.closest("li"); if (!li) return; from = songIdx(li.dataset.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", li.dataset.id); });
@@ -598,7 +608,7 @@ function wireInsp(){
     if (act === "insA") return O.insertSection(s, "above");
     if (act === "insB") return O.insertSection(s, "below");
     if (act === "merge") return O.mergeNext(s);
-    if (act === "delsec"){ if (confirm(`Delete section ${s.label} from the click map? Its bars, audio and click go. Undo brings it back.`)) O.deleteSection(s); return; }
+    if (act === "delsec"){ ask(`Delete section ${s.label} from the click map? Its bars, audio and click go. Undo brings it back.`, "Delete").then(y => { if (y) O.deleteSection(s); }); return; }
   });
   el.addEventListener("change", ev => {
     const f = ev.target.dataset.f; if (!f) return;
@@ -708,7 +718,7 @@ function wireMenus(){
   $("#openProjBtn").onclick = m(() => $("#projIn").click());
   $("#projIn").addEventListener("change", e => { if (e.target.files[0]) X.openProject(e.target.files[0]); e.target.value = ""; });
   $("#saveProjBtn").onclick = m(X.saveProject);
-  $("#resetBtn").onclick = m(() => { if (confirm("Put the parts back in the recording's order, each playing once? Vamps, repeats and click bars you added are cleared. Undo brings them back.")) O.resetOrder(); });
+  $("#resetBtn").onclick = m(() => ask("Put the parts back in the recording's order, each playing once? Vamps, repeats and click bars you added are cleared. Undo brings them back.", "Reset").then(y => { if (y) O.resetOrder(); }));
   $("#keepLenBtn").onclick = m(() => { PL.stopIfPlaying(); S().set.straight = !S().set.straight; invalidate(); saveLocal(); render(); toast(S().set.straight ? "The song keeps its length: the track plays straight through and only the click follows the parts." : "The track follows the parts: repeats and vamps play its audio again."); });
   $("#anchorBtn").onclick = m(() => { mut(() => S().set.anchor = S().set.anchor === false, { free: true }); toast(S().set.anchor !== false ? "Editing a section won't move the others." : "Sections are chained: making one longer pushes the rest later."); });
   $("#lettersBtn").onclick = m(() => mut(() => S().set.autoLabel = S().set.autoLabel === false));

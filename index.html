@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pit Click</title>
+<meta name="claude:search" content="Pit Click makes click tracks for musical theatre backing tracks. Load a track, line up the bars, mark vamps and safeties, then export cues for QLab or CueRunner. A dark, desktop-style audio editor with a timeline and inspector.">
 <style>
 :root{
   --bg:#1C1C1E; --panel:#232325; --panel2:#2A2A2D; --lane:#252527; --well:#161618; --tempo:#202022;
@@ -206,6 +207,9 @@ details.card[open]>summary::after{content:"Hide"}
 
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(640px,90vw);background:#F2F2F2;color:#1C1C1E;padding:9px 14px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:13px;line-height:1.4;z-index:40;opacity:0;pointer-events:none;transition:opacity .15s}
 #toast.show{opacity:1}
+#ask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:55}
+#ask>div{background:#2C2C2F;border:1px solid #000;border-radius:10px;padding:16px;width:min(400px,90vw);box-shadow:0 12px 32px rgba(0,0,0,.5)}
+#ask p{margin:0 0 14px;line-height:1.45}
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:50}
 #busy div{background:#2C2C2F;border:1px solid #000;border-radius:8px;padding:14px 20px;font-weight:600}
 #dropZone{position:fixed;inset:0;background:rgba(26,111,230,.25);border:3px dashed var(--blue-hi);display:grid;place-items:center;font-size:18px;font-weight:700;z-index:45;pointer-events:none}
@@ -338,6 +342,7 @@ body.locked .lockable{pointer-events:none;opacity:.5}
 </div>
 
 <div id="sigPop" role="listbox" hidden></div>
+<div id="ask" hidden><div role="alertdialog" aria-modal="true" aria-labelledby="askMsg"><p id="askMsg"></p><div class="btns" style="justify-content:flex-end"><button class="btn" id="askCancel">Cancel</button><button class="btn blue" id="askOk">OK</button></div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="busy" hidden><div id="busyMsg"></div></div>
 <div id="dropZone" hidden>Drop tracks to add them to the show</div>
@@ -3418,6 +3423,31 @@ body.locked .lockable{pointer-events:none;opacity:.5}
     $("#busyMsg").textContent = m || "";
     return m ? new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20))) : Promise.resolve();
   }
+  function ask(msg, ok) {
+    return new Promise((res) => {
+      const d = $("#ask");
+      $("#askMsg").textContent = msg;
+      $("#askOk").textContent = ok || "OK";
+      d.hidden = false;
+      $("#askOk").focus();
+      const done = (v) => {
+        d.hidden = true;
+        $("#askOk").onclick = $("#askCancel").onclick = null;
+        document.removeEventListener("keydown", key, true);
+        res(v);
+      };
+      const key = (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          done(false);
+        }
+      };
+      $("#askOk").onclick = () => done(true);
+      $("#askCancel").onclick = () => done(false);
+      document.addEventListener("keydown", key, true);
+    });
+  }
   var PAL = ["#64D2FF", "#BF5AF2", "#30D158", "#FF9F0A", "#FF6482", "#5E9CFF", "#FFD60A"];
   var LIGHT = /* @__PURE__ */ new Set(["#64D2FF", "#30D158", "#FF9F0A", "#FFD60A"]);
   var fgOn = (bg) => LIGHT.has(bg) ? "#1C1C1E" : "#FFFFFF";
@@ -3589,7 +3619,9 @@ body.locked .lockable{pointer-events:none;opacity:.5}
       if (a && a.dataset.a === "flow") return toggleFlow(id);
       if (a && a.dataset.a === "rm") {
         const sg = SHOW.songs[songIdx(id)];
-        if (sg && confirm(`Remove \u201C${sg.name}\u201D from the show? Its click map stays on this computer.`)) removeSong(id);
+        if (sg) ask(`Remove \u201C${sg.name}\u201D from the show? Its click map stays on this computer.`, "Remove").then((y) => {
+          if (y) removeSong(id);
+        });
         return;
       }
       switchSong(id);
@@ -4410,7 +4442,9 @@ body.locked .lockable{pointer-events:none;opacity:.5}
       if (act === "insB") return insertSection(s, "below");
       if (act === "merge") return mergeNext(s);
       if (act === "delsec") {
-        if (confirm(`Delete section ${s.label} from the click map? Its bars, audio and click go. Undo brings it back.`)) deleteSection(s);
+        ask(`Delete section ${s.label} from the click map? Its bars, audio and click go. Undo brings it back.`, "Delete").then((y) => {
+          if (y) deleteSection(s);
+        });
         return;
       }
     });
@@ -4686,9 +4720,9 @@ body.locked .lockable{pointer-events:none;opacity:.5}
       e.target.value = "";
     });
     $("#saveProjBtn").onclick = m(saveProject);
-    $("#resetBtn").onclick = m(() => {
-      if (confirm("Put the parts back in the recording's order, each playing once? Vamps, repeats and click bars you added are cleared. Undo brings them back.")) resetOrder();
-    });
+    $("#resetBtn").onclick = m(() => ask("Put the parts back in the recording's order, each playing once? Vamps, repeats and click bars you added are cleared. Undo brings them back.", "Reset").then((y) => {
+      if (y) resetOrder();
+    }));
     $("#keepLenBtn").onclick = m(() => {
       stopIfPlaying();
       S3().set.straight = !S3().set.straight;
