@@ -1,8 +1,8 @@
 {
   "name": "pit-click",
   "productName": "Pit Click",
-  "version": "1.0.0",
-  "description": "Click tracks for musical theatre: tempo maps, vamps, safeties and QLab export.",
+  "version": "2.0.0",
+  "description": "Click tracks for musical theatre: tempo maps, vamps, safeties, and QLab and CueRunner export.",
   "author": "Overdrive Music Studio",
   "license": "UNLICENSED",
   "private": true,

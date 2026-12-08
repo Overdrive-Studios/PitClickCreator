@@ -1,6 +1,6 @@
 # Pit Click
 
-Click tracks for musical theatre backing tracks: tempo maps, vamps, safeties, segues and a QLab export that the operator only has to press GO on.
+Click tracks for musical theatre backing tracks: tempo maps, vamps, safeties, segues, and QLab and CueRunner exports that the operator only has to press GO on.
 
 ## Download
 
@@ -25,6 +25,8 @@ The web version still works too: open `index.html` in a browser, or the GitHub P
 - Count-in in bars or clicks (1, 2, 3, 4, 6, 8…), and Wait-for-GO stopped points
 - Exports match exactly what you hear in Pit Click
 
+Everything is on one screen: the songs on the left, the song's parts, recording, click and tempo in the middle, and how the selected part plays on the right. The steps along the top (Line up bar 1, Check the tempo, Mark vamps and safeties, Export) tick off as you go.
+
 Keys: Space play/pause, G go, T tap, S split at the playhead, Ctrl/Cmd+Z undo.
 
 ## Running the show in QLab
@@ -39,6 +41,10 @@ Keys: Space play/pause, G go, T tap, S split at the playhead, Ctrl/Cmd+Z undo.
 
 Unzip into your show folder, open QLab 5 and the workspace, click the cue they should go after, then open the script in Script Editor and press Run.
 
+## Running the show in CueRunner
+
+**Export → CueRunner** builds the same cues as QLab as a CueRunner show: a `.cuerunner.json` file and an `Audio` folder with the same WAVs. The desktop app saves the folder straight to disk; open the show file in CueRunner and press GO. Vamps waiting for the MD's GO are looping slices of their cue, each with a Devamp cue to leave it. A cue holding two of them needs CueRunner with slice loops.
+
 ## Building the desktop apps
 
-The desktop apps wrap the same `index.html` with Electron (in `desktop/`). Change `version` in `desktop/package.json` (for example to `1.0.1`) and push: GitHub Actions builds the `.dmg` and `.exe` on Mac and Windows machines and attaches them to a release. To try it locally: `cd desktop && npm install && npm start`.
+The app's code is in `app/src` (`engine.js` builds the click and every export, `player.js` plays it, `ui.js` is the screen). `node build.mjs` bundles it into the single `index.html` that the web version and the desktop apps use; `node tests/golden.mjs` checks the engine still gives exactly what Pit Click 1 (`v1/index.html`) did. The desktop apps wrap `index.html` with Electron (in `desktop/`). Change `version` in `desktop/package.json` (for example to `1.0.1`) and push: GitHub Actions builds the `.dmg` and `.exe` on Mac and Windows machines and attaches them to a release. To try it locally: `cd desktop && npm install && npm start`.

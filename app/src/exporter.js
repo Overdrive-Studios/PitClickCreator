@@ -147,9 +147,10 @@ export async function exportQlab(whole){
 }
 
 /* ---------- CueRunner ---------- */
-// The same cues as QLab, as a CueRunner show file. A vamp that waits for the MD is a loop in its audio cue
-// (loop in and loop out at the vamp's bar lines) with a Devamp cue to leave it: CueRunner finishes the
-// pass it's on and plays on. Set numbers of times are already in the audio, exactly as rehearsed.
+// The same cues as QLab, as a CueRunner show file. A vamp that waits for the MD is a looping slice of its
+// audio cue, with a Devamp cue to leave it: CueRunner finishes the pass it's on and plays on. Set numbers
+// of times are already in the audio, exactly as rehearsed. A cue with one vamp also gets plain loop in and
+// loop out points, so CueRunner builds from before slice loops still play it right.
 // The vamps each audio cue waits on, in seconds from the top of its file
 export function loopsOf(c){
   const out = []; let prev = 0;
@@ -165,9 +166,11 @@ export function cueRunnerShow(cues, title, mode, fileOf){
   const out = [], route = routeFor(mode);
   for (const c of cues){
     if (c.type === "audio"){
-      const loops = loopsOf(c), lp = loops[0];
+      const loops = loopsOf(c), one = loops.length === 1 ? loops[0] : null;
       out.push({ number: c.num, name: c.name, kind: "audio", file: fileOf(c), route,
-        loop: !!lp, loop_in: lp ? +lp[0].toFixed(6) : 0, loop_out: lp ? +lp[1].toFixed(6) : 0,
+        loop: !!one, loop_in: one ? +one[0].toFixed(6) : 0, loop_out: one ? +one[1].toFixed(6) : 0,
+        slices: loops.length ? c.marks.map(m => +m.time.toFixed(6)) : [],
+        slice_counts: loops.length ? [...c.marks.map(m => m.count), c.last] : [],
         duration_ms: Math.round(c.dur * 1000), notes: c.notes });
     } else {
       out.push({ number: c.num, name: c.name, kind: "devamp", target: c.target, notes: c.notes });
@@ -179,15 +182,14 @@ export function cueRunnerShow(cues, title, mode, fileOf){
     audio_patches: [{ name: "Patch 1", device: "", channels: 2 }],
   };
 }
+const manyNote = many => many.length ? ` ${many.join(", ")} ${many.length > 1 ? "have" : "has"} two vamps in one cue: these need the CueRunner update with slice loops.` : "";
 export async function exportCueRunner(whole){
   if (!A.track || !A.S.arr.length) return toast("Nothing to export yet.");
   try {
     const p = await plan(whole);
     if (!p.cues.length){ hooks.busy(""); return toast("Nothing to export yet."); }
-    // CueRunner loops one stretch per audio cue. More than one vamp waiting for GO in the same cue
-    // can't be built yet, so those are named rather than exported wrong.
+    // two vamps waiting for GO in one cue need CueRunner with slice loops
     const many = p.audio.filter(a => loopsOf(a.cue).length > 1).map(a => a.cue.name);
-    if (many.length){ hooks.busy(""); return toast(`CueRunner can loop one vamp per cue for now. ${many.join(", ")} ${many.length > 1 ? "have" : "has"} more than one vamp waiting for GO between GO points. Use the QLab export for ${many.length > 1 ? "these" : "this"}, or put a Wait for GO between the vamps.`); }
     const mode = p.mode || A.S.set.qlTrack, folder = E.fileSafe(p.title) + " - CueRunner";
     const audio = p.audio.map(a => ({ name: a.cue.file, data: E.wav24(a.ch, a.sr) }));
     // desktop app: write the folder straight to disk, so the show file can point at the audio exactly
@@ -199,7 +201,7 @@ export async function exportCueRunner(whole){
       await window.pitDesktop.writeFile(r.path + sep + E.fileSafe(p.title) + ".cuerunner.json", enc.encode(JSON.stringify(show, null, 2)).buffer);
       hooks.busy(""); hooks.render();
       if (p.fails && p.fails.length) toast(`Left out (no tempo map or audio on this computer): ${p.fails.join(", ")}`);
-      else toast(`Saved ${folder}. Open ${E.fileSafe(p.title)}.cuerunner.json in CueRunner.`);
+      else toast(`Saved ${folder}. Open ${E.fileSafe(p.title)}.cuerunner.json in CueRunner.` + manyNote(many));
       return;
     }
     const show = cueRunnerShow(p.cues, p.title, mode, c => "Audio/" + c.file);
@@ -210,7 +212,7 @@ export async function exportCueRunner(whole){
     A.S.set.qlTrack = prev;
     const blob = E.zip(files); hooks.busy(""); hooks.render();
     if (p.fails && p.fails.length) toast(`Left out (no tempo map or audio on this computer): ${p.fails.join(", ")}`);
-    await save(`${folder}.zip`, blob);
+    if (await save(`${folder}.zip`, blob) && many.length) toast(manyNote(many).trim());
   } catch(err){ hooks.busy(""); hooks.render(); toast("Export failed: " + err.message); }
 }
 

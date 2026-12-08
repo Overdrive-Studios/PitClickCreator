@@ -28,6 +28,10 @@ console.log("split:", await toast(), "| parts:", await p.$$eval(".pb[data-i]", l
 // make part 2 a vamp till GO
 await p.click('.pb[data-i="1"]'); await p.click('#insp [data-m="vamp"]'); await p.waitForTimeout(200);
 console.log("summary:", await p.textContent("#insp .summary"));
+// a second vamp in the same cue: split B again and make the last part a vamp too
+await p.mouse.click(box.x + box.w * 0.8, box.y + 200); await p.keyboard.press("s"); await p.waitForTimeout(300);
+await p.click('.pb[data-i="2"]'); await p.click('#insp [data-m="vamp"]'); await p.waitForTimeout(200); await p.click('.pb[data-i="1"]'); await p.click('#insp [data-m="vamp"]'); await p.waitForTimeout(200);
+console.log("parts now:", await p.$$eval(".pb[data-i] .sb", l => l.map(x => x.textContent)));
 // change tempo of part 1 and undo
 await p.click('.pb[data-i="0"]'); await p.fill('#insp [data-f="bpm"]', "121"); await p.keyboard.press("Tab"); await p.waitForTimeout(200);
 console.log("tempo now", await p.inputValue('#insp [data-f="bpm"]')); await p.keyboard.press("Control+z"); await p.waitForTimeout(200);
